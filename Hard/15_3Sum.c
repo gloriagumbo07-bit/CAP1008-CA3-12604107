@@ -6,29 +6,58 @@
 #include <stdlib.h>
 
 int compare(const void *a, const void *b) {
-    return (*(int *)a - *(int *)b);
+    int x = *(int *)a;
+    int y = *(int *)b;
+
+    return (x > y) - (x < y);
 }
 
-int** threeSum(int* nums, int numsSize, int* returnSize, int** returnColumnSizes) {
+int** threeSum(int* nums, int numsSize, int* returnSize,
+               int** returnColumnSizes) {
+
+    *returnSize = 0;
+    *returnColumnSizes = NULL;
+
+    if (numsSize < 3)
+        return NULL;
+
     qsort(nums, numsSize, sizeof(int), compare);
 
-    int capacity = 1000;
-    int **result = (int **)malloc(capacity * sizeof(int *));
-    *returnColumnSizes = (int *)malloc(capacity * sizeof(int));
-    *returnSize = 0;
+    int capacity = 16;
+
+    int **result = malloc(capacity * sizeof(int *));
+    *returnColumnSizes = malloc(capacity * sizeof(int));
 
     for (int i = 0; i < numsSize - 2; i++) {
+
+        // Skip duplicate first numbers
         if (i > 0 && nums[i] == nums[i - 1])
             continue;
+
+        // If the first number is positive, no solution exists
+        if (nums[i] > 0)
+            break;
 
         int left = i + 1;
         int right = numsSize - 1;
 
         while (left < right) {
-            int sum = nums[i] + nums[left] + nums[right];
+
+            long long sum = (long long)nums[i] + nums[left] + nums[right];
 
             if (sum == 0) {
-                result[*returnSize] = (int *)malloc(3 * sizeof(int));
+
+                if (*returnSize == capacity) {
+                    capacity *= 2;
+
+                    result = realloc(result, capacity * sizeof(int *));
+                    *returnColumnSizes = realloc(
+                        *returnColumnSizes, capacity * sizeof(int)
+                    );
+                }
+
+                result[*returnSize] = malloc(3 * sizeof(int));
+
                 result[*returnSize][0] = nums[i];
                 result[*returnSize][1] = nums[left];
                 result[*returnSize][2] = nums[right];
@@ -36,13 +65,17 @@ int** threeSum(int* nums, int numsSize, int* returnSize, int** returnColumnSizes
                 (*returnColumnSizes)[*returnSize] = 3;
                 (*returnSize)++;
 
-                while (left < right && nums[left] == nums[left + 1])
-                    left++;
-                while (left < right && nums[right] == nums[right - 1])
-                    right--;
-
                 left++;
                 right--;
+
+                // Skip duplicate second numbers
+                while (left < right && nums[left] == nums[left - 1])
+                    left++;
+
+                // Skip duplicate third numbers
+                while (left < right && nums[right] == nums[right + 1])
+                    right--;
+
             }
             else if (sum < 0) {
                 left++;
